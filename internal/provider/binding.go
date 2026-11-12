@@ -17,13 +17,14 @@ const (
 	// foreign bot that acts in Slack and whose registered bot user id is the
 	// inbound routing key (see internal/team/broker_slack_agents.go).
 	KindSlack = "slack"
-	// Local OpenAI-compatible HTTP runtimes. These expose the same
+	// OpenAI-compatible HTTP runtimes. These expose the same
 	// /v1/chat/completions API; only their default base URL and model differ.
 	// Configure per-kind overrides via Config.ProviderEndpoints or
 	// WUPHF_<KIND>_BASE_URL / WUPHF_<KIND>_MODEL.
-	KindMLXLM  = "mlx-lm"
-	KindOllama = "ollama"
-	KindExo    = "exo"
+	KindAtlasCloud = "atlascloud"
+	KindMLXLM      = "mlx-lm"
+	KindOllama     = "ollama"
+	KindExo        = "exo"
 	// KindCLIAgent runs a third-party agent CLI detected on this machine
 	// (Gemini CLI, Cursor CLI, Aider, Goose, Amp, ...) through its
 	// non-interactive mode. Which agent is named by
@@ -114,11 +115,11 @@ func ValidateKind(s string) error {
 	switch s {
 	case "",
 		KindClaudeCode, KindCodex, KindOpencode, KindOpenclaw, KindOpenclawHTTP, KindHermesBot,
-		KindSlack, KindMLXLM, KindOllama, KindExo, KindCLIAgent, KindLocalSession:
+		KindSlack, KindAtlasCloud, KindMLXLM, KindOllama, KindExo, KindCLIAgent, KindLocalSession:
 		return nil
 	default:
-		return fmt.Errorf("unknown provider kind %q (valid: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, or empty)",
-			s, KindClaudeCode, KindCodex, KindOpencode, KindOpenclaw, KindOpenclawHTTP, KindHermesBot, KindSlack, KindMLXLM, KindOllama, KindExo, KindCLIAgent, KindLocalSession)
+		return fmt.Errorf("unknown provider kind %q (valid: %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, or empty)",
+			s, KindClaudeCode, KindCodex, KindOpencode, KindOpenclaw, KindOpenclawHTTP, KindHermesBot, KindSlack, KindAtlasCloud, KindMLXLM, KindOllama, KindExo, KindCLIAgent, KindLocalSession)
 	}
 }
 

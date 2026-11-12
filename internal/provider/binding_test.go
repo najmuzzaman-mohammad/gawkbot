@@ -89,6 +89,7 @@ func TestValidateKind(t *testing.T) {
 		{"openclaw_http", "openclaw-http", false},
 		{"hermes_agent", "hermes-agent", false},
 		{"slack", "slack", false},
+		{"atlascloud", "atlascloud", false},
 		{"cli_agent", "cli-agent", false},
 		{"local_session", "local-session", false},
 		{"unknown", "gemini", true},
@@ -221,7 +222,7 @@ func TestIsGatewayKind(t *testing.T) {
 	}
 	// A local session is neither a gateway nor a runtime the office drives:
 	// it must not pick up the "managed by a gateway" treatment.
-	llms := []string{"", KindClaudeCode, KindCodex, KindOpencode, KindMLXLM, KindOllama, KindExo, KindLocalSession}
+	llms := []string{"", KindClaudeCode, KindCodex, KindOpencode, KindAtlasCloud, KindMLXLM, KindOllama, KindExo, KindLocalSession}
 	for _, k := range llms {
 		if IsGatewayKind(k) {
 			t.Errorf("IsGatewayKind(%q) = true, want false", k)
