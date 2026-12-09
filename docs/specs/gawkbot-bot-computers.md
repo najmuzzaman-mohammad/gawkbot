@@ -95,7 +95,7 @@ On the bot record:
 
 ```
 computer:        "off" | "sandbox" | "cloud" | "selfhosted"   (default per D8)
-cloudBackend:    "box"                                        (room for "cua", "e2b")
+cloudBackend:    "box"                                        (room for "cua", "e2b", "floo")
 autoStartCloud:  bool                                         (default false, external spend)
 ```
 
@@ -214,7 +214,7 @@ All broker routes are bearer-protected and reached by the web UI through the `/a
 
 ```
 computer:       "" | "off" | "sandbox" | "cloud"     "" means auto: sandbox when a runtime exists, else off
-cloud_backend:  "" | "box"                           "" means box
+cloud_backend:  "" | "box" | "floo"                  "" means box; "floo" selects the Floo sandbox backend in internal/computer/floo, modeled on the Box backend (Floo API key from FLOO_KEY)
 ```
 
 Set through the existing `POST /office-members` with `{"action":"update","slug":..,"computer":"sandbox"}`.
