@@ -1,12 +1,5 @@
 package team
 
-// Tests for the Apps prompt blocks. The App Builder block carries the
-// pre-publish verify gate (Phase 3): before register_app it must run
-// `bun run verify` (tsc --noEmit + vite build), retry a bounded number of
-// rounds on failure, and refuse to publish a broken app. The non-builder
-// awareness block must NOT carry that gate language — the gate is the
-// builder's responsibility, not every office bot's.
-
 import (
 	"strings"
 	"testing"
@@ -58,11 +51,45 @@ func TestAppBuilderPromptBlock_HasVerifyGateGuidance(t *testing.T) {
 func TestAppsAwarenessPromptBlock_OmitsVerifyGate(t *testing.T) {
 	block := appsAwarenessPromptBlock()
 
-	// The gate is App-Builder-only. The awareness block (every other bot)
-	// must not carry build/type-check gate language.
-	for _, phrase := range []string{"bun run verify", "tsc --noEmit", "register_app"} {
+	for _, phrase := range []string{"bun run verify", "tsc --noEmit"} {
 		if containsFold(block, phrase) {
 			t.Errorf("appsAwarenessPromptBlock should not contain builder-only phrase %q", phrase)
 		}
+	}
+}
+
+func TestAppsAwarenessExplicitRequest(t *testing.T) {
+	block := appsAwarenessPromptBlock()
+	if !strings.Contains(block, "build it yourself and publish it with register_app") {
+		t.Error("missing explicit build and publish instruction")
+	}
+	for _, clause := range []string{"just confirm it is underway", "the App Builder builds it", "you do not."} {
+		if containsFold(block, clause) {
+			t.Errorf("obsolete awareness clause %q", clause)
+		}
+	}
+}
+
+func TestAppsPromptBlockByRole(t *testing.T) {
+	for _, tc := range []struct {
+		slug, role string
+		builder    bool
+	}{
+		{"designer", "Designer", false}, {appBuilderSlug, "Engineer", true}, {"engineer", "App Builder", true},
+	} {
+		t.Run(tc.slug, func(t *testing.T) {
+			block := appsPromptBlock(tc.slug, tc.role)
+			if strings.Contains(block, "YOU ARE THE APP BUILDER") != tc.builder {
+				t.Error("incorrect builder identity")
+			}
+			if strings.Contains(block, "APP-BUILDING PLAYBOOK") == tc.builder {
+				t.Error("incorrect neutral heading")
+			}
+			for _, phrase := range []string{"Build Pomodoro timer app", "When the brief supplies a scaffolded app ID, publish onto that exact ID"} {
+				if !strings.Contains(block, phrase) {
+					t.Errorf("missing %q", phrase)
+				}
+			}
+		})
 	}
 }
