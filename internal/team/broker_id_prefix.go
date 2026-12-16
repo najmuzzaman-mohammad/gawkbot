@@ -26,22 +26,31 @@ const defaultIDPrefix = "OFFICE"
 const idPrefixMaxLen = 5
 
 // deriveIDPrefix normalises a company name into a Linear-style prefix.
-// Strips non-letters, uppercases, truncates to idPrefixMaxLen. Empty or
-// blank input returns defaultIDPrefix.
+// Keeps ASCII letters only, uppercases, truncates to idPrefixMaxLen.
+// Empty or blank input returns defaultIDPrefix.
+//
+// Letters outside ASCII are skipped on purpose. unicode.IsLetter is true
+// for 北京, and that prefix was stored as 北京-2. IsSafeTaskID only allows
+// ASCII, so every later lookup of that id returned 400 invalid task id.
+// A name with no ASCII letters falls through to OFFICE, the same as a
+// symbol-only name.
 //
 //	"Acme"         → "ACME"
 //	"Acme Corp"    → "ACMEC" (would be "ACME" if we stayed under 4)
 //	"a.b.c"        → "ABC"
 //	"  "           → "OFFICE"
 //	"!@#"          → "OFFICE"
+//	"北京芯陆"      → "OFFICE"
+//	"北京 Acme"    → "ACME"
 func deriveIDPrefix(companyName string) string {
 	var b strings.Builder
 	for _, r := range companyName {
-		if unicode.IsLetter(r) {
-			b.WriteRune(unicode.ToUpper(r))
-			if b.Len() >= idPrefixMaxLen {
-				break
-			}
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') {
+			continue
+		}
+		b.WriteRune(unicode.ToUpper(r))
+		if b.Len() >= idPrefixMaxLen {
+			break
 		}
 	}
 	out := b.String()
@@ -57,9 +66,10 @@ func deriveIDPrefix(companyName string) string {
 // workspace still gets a personal, scannable prefix. Candidates that carry
 // no letters (and would only resolve to defaultIDPrefix) are skipped so a
 // blank or symbol-only company name doesn't mask a usable workspace name.
-// deriveIDPrefix can only return defaultIDPrefix for letter-free input — a
-// real word like "Office" truncates to "OFFIC" at idPrefixMaxLen — so this
-// guard never skips a legitimately-named workspace, only junk candidates.
+// deriveIDPrefix can only return defaultIDPrefix for input with no ASCII
+// letters — a real word like "Office" truncates to "OFFIC" at idPrefixMaxLen
+// — so this guard never skips a legitimately-named workspace, only junk
+// candidates and names written entirely in a non-Latin script.
 // Returns "" when neither yields a real prefix, letting callers fall through.
 func workspaceIDPrefix(companyName, workspaceName string) string {
 	for _, candidate := range []string{companyName, workspaceName} {
