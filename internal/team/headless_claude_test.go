@@ -53,14 +53,15 @@ func TestHeadlessClaudeMaxTurns_AppBuilderGetsBuildHeadroom(t *testing.T) {
 
 // ─── headlessClaudeModel ──────────────────────────────────────────────────
 
-// TestHeadlessClaudeModel_SonnetByDefault verifies that every bot, including
-// the lead, uses the Sonnet model when opusCEO is false.
-func TestHeadlessClaudeModel_SonnetByDefault(t *testing.T) {
+// TestHeadlessClaudeModel_UnpinnedOmitsModel verifies that a bot with no
+// pinned model does not get a hard-coded id. The runner then omits --model
+// and the installed Claude Code uses its own default.
+func TestHeadlessClaudeModel_UnpinnedOmitsModel(t *testing.T) {
 	l := minimalLauncher(false)
 	for _, slug := range []string{"cos", "eng", "pm"} {
 		t.Run(slug, func(t *testing.T) {
-			if got := l.headlessClaudeModel(context.Background(), slug); got != "claude-sonnet-4-6" {
-				t.Fatalf("slug=%q opusCEO=false: want claude-sonnet-4-6, got %q", slug, got)
+			if got := l.headlessClaudeModel(context.Background(), slug); got != "" {
+				t.Fatalf("slug=%q opusCEO=false: want no pinned model, got %q", slug, got)
 			}
 		})
 	}
@@ -75,8 +76,8 @@ func TestHeadlessClaudeModel_OpusForLeadOnly(t *testing.T) {
 		want string
 	}{
 		{"cos", "claude-opus-4-8"},
-		{"eng", "claude-sonnet-4-6"},
-		{"pm", "claude-sonnet-4-6"},
+		{"eng", ""},
+		{"pm", ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.slug, func(t *testing.T) {
@@ -112,7 +113,7 @@ func TestHeadlessClaudeModel_CustomLeadSlug(t *testing.T) {
 		want string
 	}{
 		{"captain", "claude-opus-4-8"},
-		{"crew", "claude-sonnet-4-6"},
+		{"crew", ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.slug, func(t *testing.T) {
@@ -134,11 +135,11 @@ func TestHeadlessClaudeModel_CustomLeadSlug(t *testing.T) {
 // Three cases:
 //
 //  1. positive: Kind=claude-code, Model=non-empty → returns the bound model.
-//  2. negative: Kind=codex with a non-empty Model → ignores the binding and
-//     falls back to the default (codex models are not claude-routable).
-//  3. negative: Kind=claude-code with an empty Model → falls back to the
-//     default. The picker writes empty when the user selects "Use runtime
-//     default" and the default must take effect.
+//  2. negative: Kind=codex with a non-empty Model → ignores the binding
+//     (codex models are not claude-routable) and leaves the model unset.
+//  3. negative: Kind=claude-code with an empty Model → leaves the model
+//     unset. The picker writes empty for "Use runtime default", and that
+//     means the CLI's own default, not a hard-coded id.
 func TestHeadlessClaudeModel_PerAgentBindingOverride(t *testing.T) {
 	makeBoundLauncher := func(t *testing.T, slug string, binding provider.ProviderBinding) *Launcher {
 		t.Helper()
@@ -169,16 +170,16 @@ func TestHeadlessClaudeModel_PerAgentBindingOverride(t *testing.T) {
 			want:    "claude-opus-4-7",
 		},
 		{
-			name:    "non_claude_kind_falls_back_to_default",
+			name:    "non_claude_kind_omits_model",
 			slug:    "eng",
 			binding: provider.ProviderBinding{Kind: "codex", Model: "gpt-5.5"},
-			want:    "claude-sonnet-4-6",
+			want:    "",
 		},
 		{
-			name:    "claude_code_empty_model_falls_back_to_default",
+			name:    "claude_code_empty_model_omits_model",
 			slug:    "eng",
 			binding: provider.ProviderBinding{Kind: "claude-code", Model: ""},
-			want:    "claude-sonnet-4-6",
+			want:    "",
 		},
 	}
 	for _, tc := range tests {
@@ -244,6 +245,9 @@ func TestRunHeadlessClaudeTurn_NoResumeFlag(t *testing.T) {
 	for _, arg := range capturedArgs {
 		if arg == "--resume" {
 			t.Fatalf("--resume must not appear in a fresh session, got args: %v", capturedArgs)
+		}
+		if arg == "--model" {
+			t.Fatalf("an unpinned bot must not pass --model, got args: %v", capturedArgs)
 		}
 	}
 }

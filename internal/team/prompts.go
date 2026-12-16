@@ -265,12 +265,16 @@ func (l *Launcher) claudeCommand(slug, systemPrompt string) (string, error) {
 	// context makes headlessClaudeModel fall back to the bot's active task,
 	// which is correct here because tmux panes run one task at a time.
 	model := l.headlessClaudeModel(context.Background(), slug)
+	modelArg := ""
+	if model != "" {
+		modelArg = "--model " + shellQuote(model) + " "
+	}
 	brokerBaseURL := l.BrokerBaseURL()
 	otelLogsEndpoint := brokerBaseURL + "/v1/logs"
 	otelHeaders := "Authorization=Bearer " + brokerToken
 	otelResource := "agent.slug=" + slug + ",wuphf.channel=office"
 	return fmt.Sprintf(
-		"%s%s%sWUPHF_AGENT_SLUG=%s WUPHF_BROKER_TOKEN=%s WUPHF_BROKER_BASE_URL=%s ANTHROPIC_PROMPT_CACHING=1 CLAUDE_CODE_ENABLE_TELEMETRY=1 OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=otlp OTEL_EXPORTER_OTLP_LOGS_PROTOCOL=http/json OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=%s OTEL_EXPORTER_OTLP_HEADERS=%s OTEL_RESOURCE_ATTRIBUTES=%s claude --model %s %s --append-system-prompt-file %s --mcp-config %s --strict-mcp-config -n %s",
+		"%s%s%sWUPHF_AGENT_SLUG=%s WUPHF_BROKER_TOKEN=%s WUPHF_BROKER_BASE_URL=%s ANTHROPIC_PROMPT_CACHING=1 CLAUDE_CODE_ENABLE_TELEMETRY=1 OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=otlp OTEL_EXPORTER_OTLP_LOGS_PROTOCOL=http/json OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=%s OTEL_EXPORTER_OTLP_HEADERS=%s OTEL_RESOURCE_ATTRIBUTES=%s claude %s%s --append-system-prompt-file %s --mcp-config %s --strict-mcp-config -n %s",
 		oneOnOneEnv,
 		oneSecretEnv,
 		oneIdentityEnv,
@@ -280,7 +284,7 @@ func (l *Launcher) claudeCommand(slug, systemPrompt string) (string, error) {
 		shellQuote(otelLogsEndpoint),
 		shellQuote(otelHeaders),
 		shellQuote(otelResource),
-		shellQuote(model),
+		modelArg,
 		permFlags,
 		shellQuote(promptPath),
 		shellQuote(botMCP),
