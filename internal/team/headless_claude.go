@@ -39,6 +39,16 @@ func (l *Launcher) runHeadlessClaudeTurn(ctx context.Context, slug string, notif
 		botMCP = path
 	}
 
+	// The system prompt is the office playbook plus this turn's computer
+	// hint. Inlined as --append-system-prompt it is one CreateProcess
+	// argument, and Windows rejects the spawn with "The filename or
+	// extension is too long" (error 206) once the command line passes
+	// 32,767 characters. The interactive pane already writes the same
+	// text to a file; the headless turn has to as well.
+	promptPath, err := l.writeHeadlessPromptFile(slug, l.buildPrompt(slug)+mount.promptHint())
+	if err != nil {
+		return fmt.Errorf("write claude prompt file: %w", err)
+	}
 	args := []string{
 		"--model", l.headlessClaudeModel(ctx, slug),
 		"--print", "-",
@@ -47,7 +57,7 @@ func (l *Launcher) runHeadlessClaudeTurn(ctx context.Context, slug string, notif
 		"--max-turns", l.headlessClaudeMaxTurns(slug, notification),
 		"--disable-slash-commands",
 		"--setting-sources", "user",
-		"--append-system-prompt", l.buildPrompt(slug) + mount.promptHint(),
+		"--append-system-prompt-file", promptPath,
 		"--mcp-config", botMCP,
 		"--strict-mcp-config",
 		// NOTE: tried --disallowedTools ToolSearch to block the

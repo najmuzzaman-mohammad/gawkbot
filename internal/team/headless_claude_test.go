@@ -248,6 +248,72 @@ func TestRunHeadlessClaudeTurn_NoResumeFlag(t *testing.T) {
 	}
 }
 
+// TestRunHeadlessClaudeTurn_PromptStaysOffTheCommandLine pins the Windows
+// spawn failure: CreateProcess rejects a command line longer than 32,767
+// characters, and the office system prompt alone crosses that. The prompt
+// has to travel in a file, the same way the interactive pane already does.
+func TestRunHeadlessClaudeTurn_PromptStaysOffTheCommandLine(t *testing.T) {
+	const marker = "PROMPT-MARKER"
+	tmpDir := t.TempDir()
+
+	origCommandContext := headlessClaudeCommandContext
+	origLookPath := headlessClaudeLookPath
+	defer func() {
+		headlessClaudeCommandContext = origCommandContext
+		headlessClaudeLookPath = origLookPath
+	}()
+	headlessClaudeLookPath = func(string) (string, error) { return "claude", nil }
+
+	var capturedArgs []string
+	headlessClaudeCommandContext = func(ctx context.Context, name string, args ...string) *exec.Cmd {
+		capturedArgs = append([]string(nil), args...)
+		return exec.CommandContext(ctx, os.Args[0], "-test.run=^$")
+	}
+
+	b := newBrokerWithTeamRoom(filepath.Join(tmpDir, "broker-state.json"))
+	l := minimalLauncher(false)
+	l.broker = b
+	l.cwd = tmpDir
+	l.pack.Bots[1].Name = marker + strings.Repeat("x", 40000)
+	mcpPath := filepath.Join(tmpDir, "mcp.json")
+	if err := os.WriteFile(mcpPath, []byte(`{"mcpServers":{}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l.mcpConfig = mcpPath
+
+	_ = l.runHeadlessClaudeTurn(t.Context(), "eng", "do the thing")
+
+	var promptPath string
+	for i, arg := range capturedArgs {
+		if arg == "--append-system-prompt" {
+			t.Fatal("system prompt must not be passed with --append-system-prompt")
+		}
+		if len(arg) > 8000 {
+			t.Fatalf("argv element %d is %d bytes; a payload that large hits the Windows command-line limit", i, len(arg))
+		}
+		if arg == "--append-system-prompt-file" {
+			if i+1 >= len(capturedArgs) {
+				t.Fatal("--append-system-prompt-file is missing its path")
+			}
+			promptPath = capturedArgs[i+1]
+		}
+	}
+	if promptPath == "" {
+		t.Fatal("headless turn did not pass --append-system-prompt-file")
+	}
+	body, err := os.ReadFile(promptPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), marker) {
+		t.Fatal("prompt file does not contain the bot prompt")
+	}
+	joined := strings.Join(append([]string{"claude"}, capturedArgs...), " ")
+	if len(joined) > 32767 {
+		t.Fatalf("command line is %d bytes, over the Windows CreateProcess limit", len(joined))
+	}
+}
+
 // TestBuildMCPServerMap_NoNexExcludesNexServer verifies that when
 // WUPHF_NO_NEX=true the built server map contains no "nex" entry, even if a
 // non-empty API key is present.

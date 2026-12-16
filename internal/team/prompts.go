@@ -114,6 +114,32 @@ func (l *Launcher) writeBotPromptFile(slug, prompt string) (string, error) {
 	return path, nil
 }
 
+// writeHeadlessPromptFile writes one turn's system prompt to its own file.
+// A headless bot can run several turns at once, and they do not share a
+// prompt (the computer hint differs), so this must not reuse the stable
+// per-slug path writeBotPromptFile keeps for the interactive pane.
+func (l *Launcher) writeHeadlessPromptFile(slug, prompt string) (string, error) {
+	dir, err := l.launchTempDir()
+	if err != nil {
+		return "", err
+	}
+	f, err := os.CreateTemp(dir, "wuphf-prompt-"+slug+"-*.txt")
+	if err != nil {
+		return "", err
+	}
+	path := f.Name()
+	if _, err := f.WriteString(prompt); err != nil {
+		_ = f.Close()
+		_ = os.Remove(path)
+		return "", err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(path)
+		return "", err
+	}
+	return path, nil
+}
+
 // launchTempDir returns the per-launch temp directory, lazily
 // creating it via os.MkdirTemp on first call. Pre-fix every launcher
 // wrote to $TMPDIR/wuphf-{prompt,mcp}-<slug>; two offices launching
