@@ -15,11 +15,16 @@ func TestDeriveIDPrefix(t *testing.T) {
 		{"  ", defaultIDPrefix},
 		{"!@#", defaultIDPrefix},
 		{"", defaultIDPrefix},
+		{"北京芯陆信息科技有限公司", defaultIDPrefix},
+		{"北京 Acme", "ACME"},
+		{"École", "COLE"},
 	}
 	for _, c := range cases {
 		t.Run(c.in, func(t *testing.T) {
 			if got := deriveIDPrefix(c.in); got != c.want {
 				t.Errorf("deriveIDPrefix(%q) = %q, want %q", c.in, got, c.want)
+			} else if !IsSafeTaskID(c.want + "-1") {
+				t.Errorf("deriveIDPrefix(%q) = %q is not a safe task id", c.in, c.want)
 			}
 		})
 	}
