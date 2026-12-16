@@ -202,3 +202,22 @@
   color: var(--text);
   font: inherit;
 }
+/* Hair colour reuses the chip overlay, but this row is not positioned, so
+   that overlay stretches over the page and swallows every click. Sit it in
+   the row's third column as a small swatch instead. */
+.avatar-picker-look-row .avatar-picker-custom-input {
+  position: static;
+  inset: auto;
+  width: 28px;
+  height: 24px;
+  opacity: 1;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+.avatar-picker-look-row .avatar-picker-custom-input:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
