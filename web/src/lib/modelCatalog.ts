@@ -13,25 +13,21 @@ import type { LLMRuntimeKind, LocalProviderStatus } from "../api/client";
 // populated dynamically from the /status/local-providers probe (see
 // modelOptionsForKind below).
 //
-// Sourcing (verified 2026-05-29):
-//   - claude-code → Anthropic model overview
-//     https://platform.claude.com/docs/en/docs/about-claude/models
-//   - codex → OpenAI models index (developers.openai.com)
-//     https://developers.openai.com/api/docs/models/all
-//   - opencode mixes Anthropic + OpenAI via Models.dev, so the catalog
-//     surfaces the most common headline ids from each.
+// Sourcing: the ids the office already names in the runtime badge
+// (broker_member_runtime_test) come first. Older ids stay so a saved
+// pin still matches the dropdown instead of falling through to Custom.
 //
 // Each list is ordered current-first so the dropdown's first non-default
-// option is the recommended pick. Aliases (claude-opus-4-7, claude-sonnet-4-6,
-// claude-haiku-4-5) are preferred over dated snapshots because they reduce
-// surprise migrations when Anthropic pins a new dated ID under the same
-// alias.
+// option is the recommended pick.
 const CLOUD_MODELS: Record<
   Exclude<LLMRuntimeKind, "mlx-lm" | "ollama" | "exo">,
   string[]
 > = {
   "claude-code": [
     // Current / recommended
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-fable-5-1",
     "claude-opus-4-8",
     "claude-sonnet-4-6",
     "claude-haiku-4-5",
@@ -44,6 +40,7 @@ const CLOUD_MODELS: Record<
   ],
   codex: [
     // Current / recommended
+    "gpt-6-astra",
     "gpt-5.5",
     "gpt-5.5-pro",
     "gpt-5.4",
@@ -62,10 +59,14 @@ const CLOUD_MODELS: Record<
   ],
   opencode: [
     // Anthropic top picks
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-fable-5-1",
     "claude-opus-4-8",
     "claude-sonnet-4-6",
     "claude-haiku-4-5",
     // OpenAI top picks
+    "gpt-6-astra",
     "gpt-5.5",
     "gpt-5.4",
     "gpt-5.3-codex",
