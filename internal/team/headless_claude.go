@@ -40,7 +40,6 @@ func (l *Launcher) runHeadlessClaudeTurn(ctx context.Context, slug string, notif
 	}
 
 	args := []string{
-		"--model", l.headlessClaudeModel(ctx, slug),
 		"--print", "-",
 		"--output-format", "stream-json",
 		"--verbose",
@@ -58,6 +57,14 @@ func (l *Launcher) runHeadlessClaudeTurn(ctx context.Context, slug string, notif
 		// reminder and call MCP tools directly; we accept the soft
 		// failure mode (~30s tax on first turn) over the hard one
 		// (bot dies before producing any output).
+	}
+	// A pinned model (the task, the bot binding, or --opus-ceo for the
+	// lead) is passed through. An unpinned bot used to be forced onto
+	// claude-sonnet-4-6, which is no longer the CLI's own default, so
+	// every such turn ran a model the user did not choose. Omit --model
+	// and let the installed Claude Code pick.
+	if model := strings.TrimSpace(l.headlessClaudeModel(ctx, slug)); model != "" {
+		args = append([]string{"--model", model}, args...)
 	}
 	args = append(args, strings.Fields(l.resolvePermissionFlags(ctx, slug))...)
 
@@ -363,15 +370,14 @@ func (l *Launcher) headlessClaudeModel(ctx context.Context, slug string) string 
 			}
 		}
 	}
-	// Anthropic family default (verified 2026-05-29). The lead falls back
-	// to the top opus tier when --opus-ceo is on; everyone else gets the
-	// best-balanced sonnet. claude-opus-4-6 (the previous default here)
-	// is still available but no longer the recommended pick — see
-	// https://platform.claude.com/docs/en/docs/about-claude/models.
+	// --opus-ceo still pins the lead to the opus id that flag was built
+	// for. Everyone else with no task model and no bot binding returns
+	// "" so the runner omits --model. A hard-coded sonnet here kept
+	// launching a model the CLI no longer defaults to.
 	if l.opusCEO && slug == l.targeter().LeadSlug() {
 		return defaultClaudeLeadModel
 	}
-	return defaultClaudeModel
+	return ""
 }
 
 // headlessClaudeMaxTurns returns the turn budget for a bot. The CEO routes
