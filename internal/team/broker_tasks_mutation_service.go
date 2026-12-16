@@ -849,13 +849,32 @@ func (b *Broker) MutateTask(body TaskPostRequest) (TaskResponse, error) {
 		if raw := strings.TrimSpace(task.Channel); raw != "" {
 			taskChannel = normalizeChannelSlug(raw)
 		}
+		// A stored slug that no longer resolves (the retired "general" lobby
+		// persisted by older seeds, or a blueprint that still names it) used
+		// to 404 here, before the mutation ran, so even an edit that would
+		// rewrite the channel could not land. Treat that the same as no
+		// channel and fall through to the request, then to the owner's DM.
+		if taskChannel != "" && b.findChannelLocked(taskChannel) == nil {
+			taskChannel = ""
+		}
 		if taskChannel == "" {
 			taskChannel = channel
+		}
+		if taskChannel != "" && b.findChannelLocked(taskChannel) == nil {
+			taskChannel = ""
+		}
+		if taskChannel == "" {
+			if home, err := b.homeChannelForWriterLocked(actor, task.Owner, body.Owner, body.CreatedBy); err == nil {
+				taskChannel = home
+			}
 		}
 		// A task with no home at all is legal; there is nothing to look up or
 		// authorize against, so skip rather than 404.
 		if taskChannel != "" && b.findChannelLocked(taskChannel) == nil {
 			return TaskResponse{}, taskMutationError(TaskMutationNotFound, "channel not found", nil)
+		}
+		if taskChannel != "" && task.Channel != taskChannel {
+			task.Channel = taskChannel
 		}
 		// Authorize against the task's actual channel, not caller-supplied body.Channel.
 		if taskChannel != "" && !b.canAccessChannelLocked(actor, taskChannel) {

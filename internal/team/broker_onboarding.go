@@ -766,9 +766,20 @@ func blankSlateOfficeTasksFromBlueprint(blueprint operations.Blueprint) []teamTa
 	prefix := taskIDPrefix(blueprint)
 	tasks := make([]teamTask, 0, len(blueprint.Starter.Tasks))
 	for i, starter := range blueprint.Starter.Tasks {
-		channel := normalizeChannelSlug(starter.Channel)
-		if channel == "" {
-			channel = "general"
+		// Raw emptiness first: normalizeChannelSlug("") is "general", so the
+		// old "if empty, store general" branch never saw an empty string and
+		// every channel-less starter was persisted as the retired lobby.
+		// A blueprint that still names #general (the from-scratch kickoff
+		// does) hits the same wall once that room is switched off: the slug
+		// is stored, findChannel misses, and every later approve/edit 404s
+		// before it can rewrite the channel. Park the task on its owner's DM
+		// instead, which is where the rest of the office already lives.
+		channel := ""
+		if raw := strings.TrimSpace(starter.Channel); raw != "" {
+			channel = normalizeChannelSlug(raw)
+		}
+		if channel == GeneralChannelSlug && !generalChannelEnabled() {
+			channel = ""
 		}
 		// normalizeChannelSlug("") returns "general" (lobby fallback) —
 		// an ownerless starter task must stay ownerless so it lands READY
@@ -776,6 +787,9 @@ func blankSlateOfficeTasksFromBlueprint(blueprint operations.Blueprint) []teamTa
 		owner := ""
 		if strings.TrimSpace(starter.Owner) != "" {
 			owner = normalizeChannelSlug(starter.Owner)
+		}
+		if channel == "" && owner != "" {
+			channel = DMSlugFor(owner)
 		}
 		tasks = append(tasks, teamTask{
 			ID:        fmt.Sprintf("%s-%d", prefix, i+1),
