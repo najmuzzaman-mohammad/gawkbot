@@ -18,7 +18,7 @@ func containsFold(s, substr string) bool {
 }
 
 func TestAppBuilderPromptBlock_HasVerifyGateGuidance(t *testing.T) {
-	block := appBuilderPromptBlock()
+	block := appBuilderPromptBlock(true)
 
 	// 1. It names the verify gate and the underlying type-check command.
 	for _, phrase := range []string{"bun run verify", "verify", "tsc --noEmit"} {
@@ -64,5 +64,29 @@ func TestAppsAwarenessPromptBlock_OmitsVerifyGate(t *testing.T) {
 		if containsFold(block, phrase) {
 			t.Errorf("appsAwarenessPromptBlock should not contain builder-only phrase %q", phrase)
 		}
+	}
+	if containsFold(block, "the App Builder builds it, you do not") {
+		t.Errorf("appsAwarenessPromptBlock still tells the bot not to build the app")
+	}
+}
+
+func TestAppsPromptBlock_IdentityMatchesTheBot(t *testing.T) {
+	designer := appsPromptBlock("designer", "Designer")
+	if containsFold(designer, "YOU ARE THE APP BUILDER") {
+		t.Errorf("a designer is told it is the App Builder")
+	}
+	if !containsFold(designer, "APP-BUILDING PLAYBOOK") {
+		t.Errorf("a designer is missing the app-building playbook")
+	}
+	if !containsFold(designer, "there is none by default") {
+		t.Errorf("a designer is not told there is no App Builder by default")
+	}
+
+	builder := appsPromptBlock("app-builder", "App Builder")
+	if !containsFold(builder, "YOU ARE THE APP BUILDER") {
+		t.Errorf("the App Builder lost its identity line")
+	}
+	if containsFold(builder, "APP-BUILDING PLAYBOOK") {
+		t.Errorf("the App Builder was given the non-builder playbook opening")
 	}
 }

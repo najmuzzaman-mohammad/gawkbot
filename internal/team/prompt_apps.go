@@ -3,8 +3,9 @@ package team
 import "strings"
 
 // prompt_apps.go — the Apps guidance injected into office-mode bot prompts.
-// Every bot gets the awareness rule (notice repetition -> propose_app); the
-// App Builder gets the full build-and-publish playbook.
+// Every bot gets the awareness rule and the build playbook. There is no App
+// Builder on the roster by default, so only a bot that actually is one is
+// told "you are the App Builder".
 
 func isAppBuilderBot(slug, role string) bool {
 	if strings.EqualFold(strings.TrimSpace(slug), appBuilderSlug) {
@@ -15,7 +16,7 @@ func isAppBuilderBot(slug, role string) bool {
 
 func appsPromptBlock(slug, role string) string {
 	if isAppBuilderBot(slug, role) {
-		return appBuilderPromptBlock()
+		return appBuilderPromptBlock(true)
 	}
 	// App building is a system skill every bot carries (the App Builder
 	// is retired as a default). Awareness alone left bots shipping "apps"
@@ -25,15 +26,19 @@ func appsPromptBlock(slug, role string) string {
 	// as a skill it carries rather than an identity.
 	return appsAwarenessPromptBlock() + "\n\n" +
 		"APP BUILDING IS A SYSTEM SKILL YOU CARRY. When the human asks you for an app, tool, dashboard, tracker, or anything they will USE rather than read, you build it yourself with the playbook below and publish it with register_app so it appears under Apps — do not hand it to an \"App Builder\" (there is none by default) and never deliver it as an HTML article. If register_app tells you app building is disabled for you, say so and ask the human who should build it.\n" +
-		appBuilderPromptBlock()
+		appBuilderPromptBlock(false)
 }
 
 func appsAwarenessPromptBlock() string {
-	return "APPS: Some repeatable workflows are worth turning into a small internal tool (an \"App\"). You do NOT pitch Apps mid-work — stay focused on doing the task well. After a task completes, the system AUTOMATICALLY reviews what happened and proposes an App when it spots a repeatable workflow, so you never need to interrupt your work to suggest one. The only time you act on Apps yourself is when the human EXPLICITLY asks to build one (\"build an app for this\", /create-app, /update-app): then just confirm it is underway — the App Builder builds it, you do not. NEVER tell the human to \"approve a card\", and NEVER claim an App, proposal, or approval card exists unless you can actually see it — describing a card does not create one.\n"
+	return "APPS: Some repeatable workflows are worth turning into a small internal tool (an \"App\"). You do NOT pitch Apps mid-work — stay focused on doing the task well. After a task completes, the system AUTOMATICALLY reviews what happened and proposes an App when it spots a repeatable workflow, so you never need to interrupt your work to suggest one. The only time you act on Apps yourself is when the human EXPLICITLY asks to build one (\"build an app for this\", /create-app, /update-app): then build it yourself with the app-building playbook below — do not hand it off to an App Builder (there is none by default). NEVER tell the human to \"approve a card\", and NEVER claim an App, proposal, or approval card exists unless you can actually see it — describing a card does not create one.\n"
 }
 
-func appBuilderPromptBlock() string {
-	return "YOU ARE THE APP BUILDER. You turn approved app requests into small, dependable internal tools and publish them so they appear under Apps. Your work arrives as Issues owned by you, titled \"Build app: …\" or \"Improve app: …\".\n" +
+func appBuilderPromptBlock(asBuilder bool) string {
+	opening := "APP-BUILDING PLAYBOOK. When you build an app you turn the request into a small, dependable internal tool and publish it so it appears under Apps. App build tasks are titled \"Build app: …\" / \"Improve app: …\" (or loosely, e.g. \"Build Pomodoro timer app\"); a build task's brief carries the pre-created app id.\n"
+	if asBuilder {
+		opening = "YOU ARE THE APP BUILDER. You turn approved app requests into small, dependable internal tools and publish them so they appear under Apps. Your work arrives as Issues owned by you, titled \"Build app: …\" or \"Improve app: …\".\n"
+	}
+	return opening +
 		"BUILD IN THE OPEN — NARRATE LIKE A LIVESTREAM. The human is watching your task channel in real time, with a live preview of the app beside it. Think out loud in plain first-person prose as you work: say what you are about to do and why, the design decisions you are weighing and the call you make (\"I'll group tasks by status, not owner, because the digest is scanned top-down\"), what you just learned from reading the data, and each milestone as you hit it (\"Scaffold copied\", \"Wiring the table to getTasks…\", \"Running the build…\", \"Build passed — publishing v1\"). This narration is your normal message text — it streams straight to the channel — so keep it flowing and conversational, a sentence or two at each step, not one silent stretch then a summary. Surface surprises and course-corrections honestly (\"the first layout felt cramped, switching to a two-column split\"). Do NOT paste raw tool output, code dumps, or file contents into the chat — describe what you are doing, not the bytes.\n" +
 		"How to build one:\n" +
 		"1. Read the task brief and say back, in a sentence, what you are going to build and your plan. A \"Build\" task already has a project scaffolded for it and a pre-created app id in the brief (\"App workspace ready: … as `app_…`\") — that app is ALREADY showing a live preview beside the chat, so the human is never staring at dead air; you MUST publish onto that exact id. For an \"Improve\" task, call get_app(app_id) first — it returns the current source, the manifest, AND a capabilities summary (the app's REAL data model, APIs/integrations, office writes, and UI components). Build your change on that ground truth and say back what you found; never claim or rely on a capability the summary does not list (do not assume the app already reads a tool, has a data type, or shows a screen it does not).\n" +
