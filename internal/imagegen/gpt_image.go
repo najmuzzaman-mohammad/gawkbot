@@ -22,8 +22,10 @@ import (
 // pipe as Nano Banana — no extra HTTP round-trip and no expiring URL.
 
 const (
-	defaultGPTImageBase  = "https://api.openai.com/v1"
-	defaultGPTImageModel = "gpt-image-1"
+	defaultGPTImageBase = "https://api.openai.com/v1"
+	// gpt-image-1 was shut down on 2026-10-23. Later shutdowns (gpt-image-1.5,
+	// gpt-image-1-mini) name gpt-image-2.6-sunburst as the replacement.
+	defaultGPTImageModel = "gpt-image-2.6-sunburst"
 	envGPTImageAPIKey    = "OPENAI_API_KEY"
 	envGPTImageAPIKeyAlt = "WUPHF_GPT_IMAGE_API_KEY"
 	envGPTImageBaseURL   = "WUPHF_GPT_IMAGE_BASE_URL"
@@ -41,10 +43,10 @@ func (g *gptImage) Status(_ context.Context) Status {
 	st := Status{
 		Kind:             KindGPTImage,
 		Label:            "ChatGPT Image",
-		Blurb:            "OpenAI Images API — gpt-image-1/1.5/2 and dall-e-3. Strong photoreal + typography. Synchronous (no polling).",
+		Blurb:            "OpenAI Images API — gpt-image-2.6. Strong photoreal + typography. Synchronous (no polling).",
 		BaseURL:          gptImageBaseURL(),
 		DefaultModel:     gptImageModel(),
-		SupportedModels:  []string{"gpt-image-2", "gpt-image-1.5", "gpt-image-1", "gpt-image-1-mini", "dall-e-3"},
+		SupportedModels:  []string{"gpt-image-2.6-sunburst", "gpt-image-2.6-flare", "gpt-image-2.5-sunburst", "gpt-image-2.5-flare", "gpt-image-2"},
 		SupportsImage:    true,
 		SupportsVideo:    false,
 		NeedsAPIKey:      true,
